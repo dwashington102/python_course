@@ -11,7 +11,12 @@ Unicode
 # 🐭  ---> U1f42d
 # 🧐  ---> U1F9D0
 # 🚀  ---> U1F680
+# 🐧  ---> U1F427
+
 
 
 The printf allows for printing multiple unicode characters:
 printf "%.s\U1F680" {1..50}
+
+To print unicode charters while in vim:
+LeftCtrl + V --> type code. ex: to see green check mark type: u2705
