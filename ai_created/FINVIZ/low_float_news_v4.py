@@ -18,11 +18,11 @@ TIME_WINDOW_MINUTES = 30  # Look back 30 minutes
 
 
 def get_market_status_message(now_et: datetime | None = None) -> str:
-    """Return market open/close countdown relative to 8:30 AM and 4:00 PM US Eastern."""
+    """Return market open/close countdown relative to 9:30 AM and 4:00 PM US Eastern."""
     eastern = ZoneInfo("America/New_York")
     current_et = now_et.astimezone(eastern) if now_et else datetime.now(eastern)
 
-    open_today = datetime.combine(current_et.date(), time(8, 30), tzinfo=eastern)
+    open_today = datetime.combine(current_et.date(), time(9, 30), tzinfo=eastern)
     close_today = datetime.combine(current_et.date(), time(16, 0), tzinfo=eastern)
 
     if current_et > close_today:
@@ -162,7 +162,6 @@ def get_stock_info(tickers):
 
 def run_monitor():
     print(f"\n🕒 Scan at {datetime.now(UTC).strftime('%Y-%m-%d %H:%M:%S UTC')}")
-    print(get_market_status_message())
     tickers = get_recent_news()
     print(f"📰 Tickers extracted from headlines: {tickers}")
 
@@ -176,6 +175,7 @@ def run_monitor():
             print("❌ No matches found with required price and float.")
     else:
         print("❌ No tickers found in the last 30 minutes of news.")
+    print(get_market_status_message())
 
 
 if __name__ == "__main__":
