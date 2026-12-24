@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Stickman Archery — Dusk Duel</title>
+  <style>
+    :root {
+      --bg-top: #1c1028;
+      --bg-mid: #4c2340;
+      --bg-warm: #b54d38;
+      --bg-sun: #f59e0b;
+      --card-bg: rgba(20, 12, 28, 0.82);
+      --card-border: rgba(253, 224, 71, 0.25);
+      --gold: #fde047;
+      --amber: #f59e0b;
+      --text: #fef3c7;
+      --muted: rgba(254, 243, 199, 0.7);
+      --danger: #fca5a5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-top);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* HUD */
+    .hud {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: rgba(18, 10, 26, 0.68);
+      border: 1px solid rgba(254, 243, 199, 0.18);
+      backdrop-filter: blur(6px);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .pill strong {
+      color: var(--gold);
+    }
+
+    .pill-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    /* Turn Banner */
+    #turn-banner {
+      position: absolute;
+      top: 22%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      padding: 10px 26px;
+      border-radius: 999px;
+      background: rgba(18, 10, 26, 0.85);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    #turn-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Overlays (Start Screen & End/Wave Modal) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 8, 22, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+      opacity: 1;
+      transition: opacity 0.28s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .art-wrap {
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(253, 224, 71, 0.2);
+      background: linear-gradient(180deg, #241232 0%, #5c2640 55%, #b84e35 100%);
+    }
+
+    .art-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .title {
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      background: linear-gradient(90deg, #fef08a, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .username-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .username-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(254, 243, 199, 0.25);
+      background: rgba(12, 7, 18, 0.78);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .username-input:focus {
+      border-color: var(--gold);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: none;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #1c1028;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-secondary {
+      background: rgba(254, 243, 199, 0.12);
+      color: var(--text);
+      border: 1px solid rgba(254, 243, 199, 0.25);
+    }
+
+    /* Leaderboard */
+    .leaderboard {
+      background: rgba(10, 6, 16, 0.55);
+      border: 1px solid rgba(254, 243, 199, 0.14);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .leaderboard-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .leaderboard-list {
+      list-style: none;
+      max-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+    }
+
+    .leaderboard-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .leaderboard-rank {
+      color: var(--amber);
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .leaderboard-empty {
+      color: var(--muted);
+      font-style: italic;
+      justify-content: center !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-group">
+        <div class="pill">PLAYER: <strong id="hud-player">-</strong></div>
+        <div class="pill">WAVE <strong id="hud-wave">1</strong></div>
+        <div class="pill">SCORE <strong id="hud-score">0</strong></div>
+        <div class="pill">BEST <strong id="hud-best">0</strong></div>
+      </div>
+      <div class="hud-group">
+        <div class="pill">WIND <strong id="hud-wind">0</strong></div>
+        <div class="pill">TURN: <strong id="hud-turn">YOU</strong></div>
+        <button id="btn-sound" class="pill pill-btn" type="button">SOUND: OFF</button>
+        <button id="btn-hud-exit" class="pill pill-btn" type="button">EXIT</button>
+      </div>
+    </div>
+
+    <div id="turn-banner">YOUR TURN</div>
+
+    <!-- Dusk Duel Start Screen -->
+    <div id="start-screen" class="overlay">
+      <div class="card">
+        <div class="art-wrap">
+          <svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg" aria-label="Dusk Duel Illustration">
+            <defs>
+              <radialGradient id="sunGlow" cx="50%" cy="68%" r="42%">
+                <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95" />
+                <stop offset="45%" stop-color="#f59e0b" stop-opacity="0.65" />
+                <stop offset="100%" stop-color="#b84e35" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <rect width="640" height="220" fill="none" />
+            <circle cx="320" cy="148" r="95" fill="url(#sunGlow)" />
+            <circle cx="320" cy="148" r="46" fill="#fde047" opacity="0.92" />
+            <!-- Distant hills -->
+            <path d="M0 175 Q140 130 280 165 T640 155 L640 220 L0 220 Z" fill="#2c1428" opacity="0.7" />
+            <!-- Platforms -->
+            <rect x="42" y="168" width="110" height="52" rx="4" fill="#140914" />
+            <rect x="488" y="150" width="110" height="70" rx="4" fill="#140914" />
+            <!-- Left Archer -->
+            <g stroke="#0e0610" stroke-width="5" stroke-linecap="round" fill="none">
+              <circle cx="96" cy="122" r="9" fill="#0e0610" stroke="none" />
+              <line x1="96" y1="131" x2="96" y2="152" />
+              <line x1="96" y1="152" x2="84" y2="168" />
+              <line x1="96" y1="152" x2="108" y2="168" />
+              <line x1="96" y1="138" x2="122" y2="132" />
+              <line x1="96" y1="138" x2="84" y2="140" />
+              <path d="M120 112 Q132 132 118 152" stroke-width="3.5" />
+            </g>
+            <!-- Flowing headband left -->
+            <path d="M88 119 Q70 116 58 124" stroke="#f59e0b" stroke-width="3" fill="none" stroke-linecap="round" />
+            <!-- Right Archer -->
+            <g stroke="#0e0610" stroke-width="5" stroke-linecap="round" fill="none">
+              <circle cx="542" cy="104" r="9" fill="#0e0610" stroke="none" />
+              <line x1="542" y1="113" x2="542" y2="134" />
+              <line x1="542" y1="134" x2="530" y2="150" />
+              <line x1="542" y1="134" x2="554" y2="150" />
+              <line x1="542" y1="120" x2="516" y2="116" />
+              <path d="M518 96 Q506 116 520 136" stroke-width="3.5" />
+            </g>
+            <!-- Flowing headband right -->
+            <path d="M550 101 Q568 96 580 104" stroke="#f87171" stroke-width="3" fill="none" stroke-linecap="round" />
+            <!-- Dotted arrow arc -->
+            <path d="M132 128 Q320 12 508 112" stroke="#fde047" stroke-width="2.5" stroke-dasharray="6 8" fill="none" opacity="0.85" />
+            <!-- Mid-flight arrow -->
+            <g transform="translate(320, 70) rotate(-6)">
+              <line x1="-22" y1="0" x2="22" y2="0" stroke="#fef08a" stroke-width="3" stroke-linecap="round" />
+              <polygon points="22,0 13,-4.5 13,4.5" fill="#fef08a" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="title">STICKMAN ARCHERY</div>
+        <div class="subtitle">Drag &amp; release to aim. Watch the wind and puncture the enemy's suit!</div>
+
+        <div class="username-wrap">
+          <input
+            type="text"
+            id="username-input"
+            class="username-input"
+            maxlength="16"
+            placeholder="Enter username (required)"
+            autocomplete="nickname"
+            required
+          />
+          <div id="username-error" style="font-size:12px; color:#fca5a5; min-height:16px;"></div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-play" class="btn btn-primary" type="button">PLAY</button>
+        </div>
+
+        <div class="leaderboard">
+          <div class="leaderboard-title">Today's Top 10</div>
+          <ul id="start-leaderboard-list" class="leaderboard-list">
+            <li class="leaderboard-empty">Loading scores...</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wave Complete / Defeat Modal -->
+    <div id="modal-screen" class="overlay hidden">
+      <div class="card">
+        <div id="modal-title" class="title">WAVE 1 CLEAR</div>
+        <div id="modal-subtitle" class="subtitle">Nice shot! Ready for the next duel?</div>
+
+        <div class="btn-row">
+          <button id="btn-modal-play" class="btn btn-primary" type="button">PLAY</button>
+          <button id="btn-modal-exit" class="btn btn-secondary" type="button">EXIT</button>
+        </div>
+
+        <div class="leaderboard">
+          <div class="leaderboard-title">Today's Top 10</div>
+          <ul id="modal-leaderboard-list" class="leaderboard-list">
+            <li class="leaderboard-empty">No scores yet today</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // === DOM Elements ===
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+
+      const hudPlayer = document.getElementById('hud-player');
+      const hudWave = document.getElementById('hud-wave');
+      const hudScore = document.getElementById('hud-score');
+      const hudBest = document.getElementById('hud-best');
+      const hudWind = document.getElementById('hud-wind');
+      const hudTurn = document.getElementById('hud-turn');
+      const btnSound = document.getElementById('btn-sound');
+      const btnHudExit = document.getElementById('btn-hud-exit');
+      const turnBanner = document.getElementById('turn-banner');
+
+      const startScreen = document.getElementById('start-screen');
+      const usernameInput = document.getElementById('username-input');
+      const usernameError = document.getElementById('username-error');
+      const btnPlay = document.getElementById('btn-play');
+      const startLeaderboardList = document.getElementById('start-leaderboard-list');
+
+      const modalScreen = document.getElementById('modal-screen');
+      const modalTitle = document.getElementById('modal-title');
+      const modalSubtitle = document.getElementById('modal-subtitle');
+      const btnModalPlay = document.getElementById('btn-modal-play');
+      const btnModalExit = document.getElementById('btn-modal-exit');
+      const modalLeaderboardList = document.getElementById('modal-leaderboard-list');
+
+      // === Constants ===
+      const GRAVITY = 560;
+      const WIND_SCALE = 2.2;
+      const MAX_WIND = 80;
+      const MAX_PULL = 145;
+      const MAX_SPEED = 820;
+      const PLATFORM_W = 108;
+      const PLATFORM_MIN_Y = 290;
+      const PLATFORM_MAX_Y = 540;
+      const BEST_KEY = 'stickman_archery_best_v1';
+      const USER_KEY = 'stickman_archery_username_v1';
+      const DAILY_FALLBACK_KEY = 'stickman_archery_daily_top10_v1';
+
+      // === Virtual Coordinate Space ===
+      let W = 1280;
+      let H = 720;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.parentElement.getBoundingClientRect();
+        W = Math.max(640, rect.width);
+        H = Math.max(480, rect.height);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (player) {
+          player.x = Math.round(W * 0.14);
+          player.platformY = clampPlatformY(player.platformY);
+        }
+        if (enemy) {
+          enemy.x = Math.round(W * enemy.xRatio);
+          enemy.platformY = clampPlatformY(enemy.platformY);
+        }
+      }
+
+      function clampPlatformY(y) {
+        const minY = Math.min(PLATFORM_MIN_Y, H - 220);
+        const maxY = Math.min(PLATFORM_MAX_Y, H - 90);
+        return Math.max(minY, Math.min(maxY, y));
+      }
+
+      function randomPlatformY() {
+        const minY = Math.min(PLATFORM_MIN_Y, H - 220);
+        const maxY = Math.min(PLATFORM_MAX_Y, H - 90);
+        return Math.round(minY + Math.random() * Math.max(20, maxY - minY));
+      }
+
+      // === Web Audio (optional synthesized SFX) ===
+      const Sound = {
+        enabled: false,
+        ctx: null,
+        ensure() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        },
+        tone(freq, endFreq, dur, type = 'triangle', gain = 0.08) {
+          if (!this.enabled) return;
+          try {
+            this.ensure();
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), this.ctx.currentTime + dur);
+            g.gain.setValueAtTime(gain, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + dur);
+          } catch (e) {}
+        },
+        playUiClick() { this.tone(520, 320, 0.06, 'sine', 0.05); },
+        playShoot() { this.tone(240, 90, 0.14, 'sawtooth', 0.07); },
+        playHit(headshot) {
+          if (headshot) {
+            this.tone(760, 1200, 0.14, 'triangle', 0.11);
+            setTimeout(() => this.tone(920, 480, 0.18, 'sine', 0.08), 60);
+          } else {
+            this.tone(190, 70, 0.12, 'square', 0.08);
+          }
+        }
+      };
+
+      btnSound.addEventListener('click', () => {
+        Sound.enabled = !Sound.enabled;
+        btnSound.textContent = Sound.enabled ? 'SOUND: ON' : 'SOUND: OFF';
+        if (Sound.enabled) Sound.playUiClick();
+      });
+
+      // === True 50/50 Coin Flip ===
+      function flipCoin() {
+        try {
+          if (window.crypto && window.crypto.getRandomValues) {
+            const arr = new Uint8Array(1);
+            window.crypto.getRandomValues(arr);
+            return (arr[0] & 1) === 1;
+          }
+        } catch (e) {}
+        return Math.random() < 0.5;
+      }
+
+      // === Username & Daily Top-10 Leaderboard ===
+      let currentSessionId = null;
+
+      function getCleanUsername() {
+        return (usernameInput.value || '')
+          .replace(/[^A-Za-z0-9 _-]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 16);
+      }
+
+      function loadUsername() {
+        try {
+          const saved = localStorage.getItem(USER_KEY);
+          if (saved) usernameInput.value = saved;
+        } catch (e) {}
+      }
+
+      function saveUsername() {
+        try {
+          localStorage.setItem(USER_KEY, getCleanUsername());
+        } catch (e) {}
+      }
+
+      function todayKey() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function readLocalDailyScores() {
+        try {
+          const raw = localStorage.getItem(DAILY_FALLBACK_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (parsed.date !== todayKey() || !Array.isArray(parsed.scores)) return [];
+          return parsed.scores;
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveLocalDailyScore(username, score) {
+        const scores = readLocalDailyScores();
+        if (score > 0) {
+          scores.push({
+            username,
+            score,
+            started_at: new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC'
+          });
+          scores.sort((a, b) => b.score - a.score);
+        }
+        const top10 = scores.slice(0, 10);
+        try {
+          localStorage.setItem(DAILY_FALLBACK_KEY, JSON.stringify({ date: todayKey(), scores: top10 }));
+        } catch (e) {}
+        return top10;
+      }
+
+      function renderLeaderboard(listEl, scores) {
+        listEl.innerHTML = '';
+        if (!scores || scores.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'leaderboard-empty';
+          li.textContent = 'No scores yet today';
+          listEl.appendChild(li);
+          return;
+        }
+        scores.forEach((entry, idx) => {
+          const li = document.createElement('li');
+          const left = document.createElement('span');
+          const rank = document.createElement('span');
+          rank.className = 'leaderboard-rank';
+          rank.textContent = `#${idx + 1}`;
+          left.appendChild(rank);
+          left.appendChild(document.createTextNode(entry.username || 'Player'));
+
+          if (entry.started_at) {
+            const timeEl = document.createElement('span');
+            timeEl.style.fontSize = '11px';
+            timeEl.style.color = 'rgba(254, 243, 199, 0.55)';
+            timeEl.style.marginLeft = '8px';
+            timeEl.textContent = String(entry.started_at).slice(11, 16) + ' UTC';
+            left.appendChild(timeEl);
+          }
+
+          const scoreSpan = document.createElement('strong');
+          scoreSpan.textContent = entry.score;
+          li.appendChild(left);
+          li.appendChild(scoreSpan);
+          listEl.appendChild(li);
+        });
+      }
+
+      async function fetchDailyLeaderboard() {
+        try {
+          const res = await fetch('/api/scores', { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const scores = Array.isArray(data.scores) ? data.scores : [];
+          renderLeaderboard(startLeaderboardList, scores);
+          renderLeaderboard(modalLeaderboardList, scores);
+        } catch (e) {
+          const localScores = readLocalDailyScores();
+          renderLeaderboard(startLeaderboardList, localScores);
+          renderLeaderboard(modalLeaderboardList, localScores);
+        }
+      }
+
+      async function registerPlayerSession(username) {
+        try {
+          const res = await fetch('/api/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          currentSessionId = data.session_id || null;
+        } catch (e) {
+          currentSessionId = null;
+        }
+      }
+
+      async function submitDailyScore(score) {
+        const username = getCleanUsername() || 'Player';
+        try {
+          const res = await fetch('/api/scores', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              session_id: currentSessionId,
+              username,
+              score
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const scores = Array.isArray(data.scores) ? data.scores : [];
+          renderLeaderboard(startLeaderboardList, scores);
+          renderLeaderboard(modalLeaderboardList, scores);
+        } catch (e) {
+          const localScores = saveLocalDailyScore(username, score);
+          renderLeaderboard(startLeaderboardList, localScores);
+          renderLeaderboard(modalLeaderboardList, localScores);
+        }
+      }
+
+      // === Game State ===
+      const state = {
+        phase: 'start', // start | player_aim | enemy_wait | flying | falling | wave_clear | game_over
+        wave: 1,
+        score: 0,
+        best: 0,
+        wind: 0,
+        turn: 'player',
+        lastShooter: null,
+        enemyTimer: 0,
+        fallTimer: 0,
+        flashAlpha: 0,
+        time: 0
+      };
+
+      try {
+        state.best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+      } catch (e) {}
+
+      // === Entities ===
+      const ufos = Array.from({ length: 3 }, (_, i) => ({
+        x: Math.random() * 1280,
+        y: 80 + i * 58 + Math.random() * 25,
+        vx: (28 + Math.random() * 26) * (i % 2 === 0 ? 1 : -1),
+        bobPhase: Math.random() * Math.PI * 2,
+        scale: 0.72 + Math.random() * 0.42
+      }));
+
+      const shootingStars = [];
+      let starSpawnTimer = 1.4;
+
+      const bgStars = Array.from({ length: 65 }, () => ({
+        xRatio: Math.random(),
+        yRatio: Math.random() * 0.62,
+        r: 0.7 + Math.random() * 1.5,
+        phase: Math.random() * Math.PI * 2,
+        speed: 1.5 + Math.random() * 2.5
+      }));
+
+      let player = null;
+      let enemy = null;
+      let drag = { active: false, startX: 0, startY: 0, vx: 0, vy: 0, ratio: 0 };
+      let activeArrow = null;
+      let stuckArrows = [];
+      let particles = [];
+      let floatingTexts = [];
+      let turnBannerTimeout = null;
+      let lastTime = performance.now();
+
+      function createArcher(side, x, platformY) {
+        return {
+          side,
+          x,
+          xRatio: side === 'enemy' ? x / W : 0.14,
+          platformY: clampPlatformY(platformY),
+          hp: 3,
+          maxHp: 3,
+          alive: true,
+          falling: false,
+          fallX: x,
+          fallY: platformY - 40,
+          fallVx: 0,
+          fallVy: 0,
+          fallRot: 0,
+          fallVel: 0,
+          aimAngle: side === 'player' ? -0.35 : Math.PI + 0.35,
+          drawRatio: 0,
+          headbandPhase: Math.random() * Math.PI * 2,
+          stuckArrows: []
+        };
+      }
+
+      function updateHud() {
+        hudPlayer.textContent = getCleanUsername() || '-';
+        hudWave.textContent = state.wave;
+        hudScore.textContent = state.score;
+        hudBest.textContent = state.best;
+        const wVal = Math.round(Math.abs(state.wind));
+        const arrow = state.wind > 5 ? '→' : state.wind < -5 ? '←' : '•';
+        hudWind.textContent = `${arrow} ${wVal}`;
+        hudTurn.textContent = state.turn === 'player' ? 'YOU' : 'ENEMY';
+      }
+
+      function showTurnBanner(text) {
+        turnBanner.textContent = text;
+        turnBanner.classList.add('show');
+        if (turnBannerTimeout) clearTimeout(turnBannerTimeout);
+        turnBannerTimeout = setTimeout(() => {
+          turnBanner.classList.remove('show');
+        }, 1250);
+      }
+
+      function rollWind() {
+        const maxWind = Math.min(MAX_WIND, 30 + state.wave * 10);
+        state.wind = (Math.random() * 2 - 1) * maxWind;
+      }
+
+      function randomizePlatformHeights() {
+        if (player) player.platformY = randomPlatformY();
+        if (enemy) enemy.platformY = randomPlatformY();
+      }
+
+      function selectStartingTurn() {
+        drag.active = false;
+        drag.ratio = 0;
+        if (player) player.drawRatio = 0;
+        if (enemy) enemy.drawRatio = 0;
+        state.lastShooter = null;
+
+        const enemyFirst = flipCoin();
+        if (enemyFirst) {
+          state.turn = 'enemy';
+          state.phase = 'enemy_wait';
+          state.enemyTimer = 0.95;
+          showTurnBanner('ENEMY TURN');
+        } else {
+          state.turn = 'player';
+          state.phase = 'player_aim';
+          showTurnBanner('YOUR TURN');
+        }
+        updateHud();
+      }
+
+      function spawnWave(isFirstWave) {
+        stuckArrows = [];
+        activeArrow = null;
+        particles = [];
+        floatingTexts = [];
+        modalScreen.classList.add('hidden');
+
+        if (isFirstWave) {
+          state.wave = 1;
+          state.score = 0;
+        } else {
+          state.wave += 1;
+        }
+
+        const pY = randomPlatformY();
+        const eY = randomPlatformY();
+        const eXRatio = 0.72 + Math.random() * 0.16;
+
+        player = createArcher('player', Math.round(W * 0.14), pY);
+        enemy = createArcher('enemy', Math.round(W * eXRatio), eY);
+        enemy.xRatio = eXRatio;
+
+        rollWind();
+        selectStartingTurn();
+      }
+
+      function showWaveComplete() {
+        state.phase = 'wave_clear';
+        modalTitle.textContent = `WAVE ${state.wave} CLEAR`;
+        modalSubtitle.textContent = `Score: ${state.score}. Ready for Wave ${state.wave + 1}?`;
+        btnModalPlay.textContent = 'PLAY';
+        modalScreen.classList.remove('hidden');
+      }
+
+      function showGameOver() {
+        state.phase = 'game_over';
+        if (state.score > state.best) {
+          state.best = state.score;
+          try { localStorage.setItem(BEST_KEY, String(state.best)); } catch (e) {}
+        }
+        updateHud();
+        submitDailyScore(state.score);
+        modalTitle.textContent = 'DEFEATED';
+        modalSubtitle.textContent = `Final Score: ${state.score} (Wave ${state.wave})`;
+        btnModalPlay.textContent = 'PLAY';
+        modalScreen.classList.remove('hidden');
+      }
+
+      function returnToStartScreen() {
+        state.phase = 'start';
+        activeArrow = null;
+        stuckArrows = [];
+        drag.active = false;
+        modalScreen.classList.add('hidden');
+        startScreen.classList.remove('hidden');
+        fetchDailyLeaderboard();
+      }
+
+      // === Particles & Floating Text ===
+      function spawnBurst(x, y, color, count = 12, speed = 190) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const sp = 40 + Math.random() * speed;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * sp,
+            vy: Math.sin(ang) * sp - 40,
+            size: 2 + Math.random() * 3,
+            color,
+            life: 0.35 + Math.random() * 0.35,
+            maxLife: 0.7
+          });
+        }
+      }
+
+      function spawnAirLeak(x, y, angle) {
+        const spread = (Math.random() - 0.5) * 0.6;
+        const outAngle = angle + Math.PI + spread;
+        const sp = 55 + Math.random() * 85;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(outAngle) * sp,
+          vy: Math.sin(outAngle) * sp,
+          size: 2.2 + Math.random() * 3.2,
+          color: Math.random() < 0.5 ? 'rgba(224, 242, 254, 0.85)' : 'rgba(186, 230, 253, 0.65)',
+          life: 0.3 + Math.random() * 0.25,
+          maxLife: 0.55
+        });
+      }
+
+      function addFloatingText(text, x, y, color = '#fde047') {
+        floatingTexts.push({
+          text,
+          x,
+          y,
+          vy: -52,
+          color,
+          life: 1.05,
+          maxLife: 1.05
+        });
+      }
+
+      // === Arrow Firing ===
+      function fireArrow(shooter, vx, vy) {
+        const ox = shooter.x + (shooter.side === 'player' ? 14 : -14);
+        const oy = shooter.platformY - 52;
+        activeArrow = {
+          owner: shooter.side,
+          x: ox,
+          y: oy,
+          vx,
+          vy,
+          angle: Math.atan2(vy, vx)
+        };
+        state.lastShooter = shooter.side;
+        state.phase = 'flying';
+        shooter.drawRatio = 0;
+        Sound.playShoot();
+      }
+
+      function enemyShoot() {
+        if (!enemy || !player) return;
+        const startX = enemy.x - 14;
+        const startY = enemy.platformY - 52;
+        const targetX = player.x;
+        const targetY = player.platformY - 46;
+        const dx = targetX - startX;
+        const dy = targetY - startY;
+
+        const flightTime = 1.15 + Math.random() * 0.35;
+        const windAccel = state.wind * WIND_SCALE;
+        const accuracy = Math.max(22, 92 - state.wave * 9);
+
+        const vx = (dx - 0.5 * windAccel * flightTime * flightTime) / flightTime + (Math.random() * 2 - 1) * accuracy;
+        const vy = (dy - 0.5 * GRAVITY * flightTime * flightTime) / flightTime + (Math.random() * 2 - 1) * (accuracy * 0.45);
+
+        enemy.aimAngle = Math.atan2(vy, vx);
+        fireArrow(enemy, vx, vy);
+      }
+
+      // === Input Handlers ===
+      function getPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase !== 'player_aim' || state.turn !== 'player' || !player) return;
+        const pos = getPointerPos(e);
+        drag.active = true;
+        drag.startX = pos.x;
+        drag.startY = pos.y;
+        drag.vx = 0;
+        drag.vy = 0;
+        drag.ratio = 0;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drag.active || state.phase !== 'player_aim' || !player) return;
+        const pos = getPointerPos(e);
+        const dx = drag.startX - pos.x;
+        const dy = drag.startY - pos.y;
+        const dist = Math.hypot(dx, dy);
+        const clamped = Math.min(dist, MAX_PULL);
+        const ratio = clamped / MAX_PULL;
+        const angle = Math.atan2(dy, dx);
+        const speed = ratio * MAX_SPEED;
+
+        drag.ratio = ratio;
+        drag.vx = Math.cos(angle) * speed;
+        drag.vy = Math.sin(angle) * speed;
+        player.aimAngle = angle;
+        player.drawRatio = ratio;
+      });
+
+      function releaseShot() {
+        if (!drag.active) return;
+        const wasAiming = state.phase === 'player_aim' && state.turn === 'player';
+        drag.active = false;
+        if (wasAiming && drag.ratio > 0.08) {
+          fireArrow(player, drag.vx, drag.vy);
+        } else if (player) {
+          player.drawRatio = 0;
+        }
+        drag.ratio = 0;
+      }
+
+      canvas.addEventListener('pointerup', releaseShot);
+      canvas.addEventListener('pointercancel', releaseShot);
+
+      // === UI Events ===
+      btnPlay.addEventListener('click', () => {
+        const name = getCleanUsername();
+        if (!name) {
+          usernameError.textContent = 'Please enter a username to play.';
+          usernameInput.focus();
+          return;
+        }
+        usernameError.textContent = '';
+        saveUsername();
+        Sound.playUiClick();
+        registerPlayerSession(name);
+        startScreen.classList.add('hidden');
+        spawnWave(true);
+      });
+
+      btnModalPlay.addEventListener('click', () => {
+        Sound.playUiClick();
+        if (state.phase === 'wave_clear') {
+          spawnWave(false);
+        } else {
+          registerPlayerSession(getCleanUsername() || 'Player');
+          spawnWave(true);
+        }
+      });
+
+      btnModalExit.addEventListener('click', () => {
+        Sound.playUiClick();
+        returnToStartScreen();
+      });
+
+      btnHudExit.addEventListener('click', () => {
+        Sound.playUiClick();
+        returnToStartScreen();
+      });
+
+      // === Update Loop ===
+      function update(dt) {
+        state.time += dt;
+        if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.4);
+
+        // Ambient flying saucers
+        for (const u of ufos) {
+          u.x += u.vx * dt;
+          u.bobPhase += dt * 3.2;
+          if (u.vx > 0 && u.x > W + 70) u.x = -70;
+          if (u.vx < 0 && u.x < -70) u.x = W + 70;
+        }
+
+        // Ambient shooting stars
+        starSpawnTimer -= dt;
+        if (starSpawnTimer <= 0) {
+          starSpawnTimer = 1.2 + Math.random() * 2.4;
+          const fromLeft = Math.random() < 0.7;
+          shootingStars.push({
+            x: fromLeft ? Math.random() * W * 0.7 : W * 0.3 + Math.random() * W * 0.7,
+            y: Math.random() * H * 0.32,
+            vx: (fromLeft ? 1 : -1) * (280 + Math.random() * 220),
+            vy: 90 + Math.random() * 95,
+            len: 55 + Math.random() * 55,
+            life: 0.65 + Math.random() * 0.45,
+            maxLife: 1.1
+          });
+        }
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          const s = shootingStars[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.life -= dt;
+          if (s.life <= 0) shootingStars.splice(i, 1);
+        }
+
+        // Pressurized air leaks from stuck arrows on astronauts
+        for (const a of [player, enemy]) {
+          if (!a || !a.stuckArrows || a.stuckArrows.length === 0) continue;
+          const cx = a.falling ? a.fallX : a.x;
+          const cy = a.falling ? a.fallY : a.platformY - 40;
+          const rot = a.falling ? a.fallRot : 0;
+          const cos = Math.cos(rot);
+          const sin = Math.sin(rot);
+          for (const sa of a.stuckArrows) {
+            if (Math.random() < 0.55) {
+              const wx = cx + sa.ox * cos - sa.oy * sin;
+              const wy = cy + sa.ox * sin + sa.oy * cos;
+              spawnAirLeak(wx, wy, sa.angle + rot);
+            }
+          }
+        }
+
+        // Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 120 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Floating texts
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const t = floatingTexts[i];
+          t.y += t.vy * dt;
+          t.life -= dt;
+          if (t.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        // Enemy turn wait
+        if (state.phase === 'enemy_wait' && enemy) {
+          state.enemyTimer -= dt;
+          enemy.drawRatio = Math.min(0.85, Math.max(0, 1 - state.enemyTimer / 0.95) * 0.85);
+          if (state.enemyTimer <= 0) {
+            enemyShoot();
+          }
+        }
+
+        // Arrow flight & hit detection
+        if (state.phase === 'flying' && activeArrow) {
+          activeArrow.vx += state.wind * WIND_SCALE * dt;
+          activeArrow.vy += GRAVITY * dt;
+          activeArrow.x += activeArrow.vx * dt;
+          activeArrow.y += activeArrow.vy * dt;
+          activeArrow.angle = Math.atan2(activeArrow.vy, activeArrow.vx);
+
+          const target = activeArrow.owner === 'player' ? enemy : player;
+          let hit = null;
+
+          if (target && target.alive) {
+            const headDist = Math.hypot(activeArrow.x - target.x, activeArrow.y - (target.platformY - 69));
+            if (headDist <= 15) {
+              hit = 'head';
+            } else if (
+              activeArrow.x >= target.x - 14 &&
+              activeArrow.x <= target.x + 14 &&
+              activeArrow.y >= target.platformY - 58 &&
+              activeArrow.y <= target.platformY - 4
+            ) {
+              hit = 'body';
+            }
+          }
+
+          if (hit) {
+            const isHead = hit === 'head';
+            const dmg = isHead ? 2 : 1;
+            target.hp = Math.max(0, target.hp - dmg);
+
+            // Stick arrow to the astronaut relative to torso center (x, platformY - 40)
+            target.stuckArrows.push({
+              ox: activeArrow.x - target.x,
+              oy: activeArrow.y - (target.platformY - 40),
+              angle: activeArrow.angle
+            });
+
+            Sound.playHit(isHead);
+            spawnBurst(activeArrow.x, activeArrow.y, isHead ? '#fde047' : '#e0f2fe', isHead ? 20 : 12);
+
+            if (activeArrow.owner === 'player') {
+              const pts = isHead ? 150 : 50;
+              state.score += pts;
+              addFloatingText(isHead ? `HEADSHOT! +${pts}` : `+${pts}`, target.x, target.platformY - 110, isHead ? '#fde047' : '#bae6fd');
+              if (isHead) state.flashAlpha = 0.25;
+              updateHud();
+            } else {
+              addFloatingText(isHead ? 'OUCH! HEADSHOT' : 'HIT!', target.x, target.platformY - 110, '#fca5a5');
+            }
+
+            activeArrow = null;
+
+            if (target.hp <= 0) {
+              target.alive = false;
+              target.falling = true;
+              target.fallX = target.x;
+              target.fallY = target.platformY - 40;
+              const knockDir = target.side === 'enemy' ? 1 : -1;
+              target.fallVx = knockDir * (isHead ? 175 : 125);
+              target.fallVy = isHead ? -260 : -190;
+              target.fallRot = 0;
+              target.fallVel = knockDir * (isHead ? 8.5 : 5.5);
+              state.phase = 'falling';
+              state.fallTimer = 1.65;
+            } else {
+              switchTurn();
+            }
+          } else {
+            // Platform collision
+            let landed = false;
+            for (const a of [player, enemy]) {
+              if (!a) continue;
+              if (
+                activeArrow.x >= a.x - PLATFORM_W / 2 &&
+                activeArrow.x <= a.x + PLATFORM_W / 2 &&
+                activeArrow.y >= a.platformY &&
+                activeArrow.y <= a.platformY + 40
+              ) {
+                stuckArrows.push({ x: activeArrow.x, y: a.platformY, angle: activeArrow.angle });
+                spawnBurst(activeArrow.x, a.platformY, '#fde047', 6, 90);
+                landed = true;
+                break;
+              }
+            }
+
+            if (landed || activeArrow.x < -80 || activeArrow.x > W + 80 || activeArrow.y > H + 80) {
+              activeArrow = null;
+              switchTurn();
+            }
+          }
+        }
+
+        // Tumbling defeated astronaut
+        if (state.phase === 'falling') {
+          for (const a of [player, enemy]) {
+            if (a && a.falling) {
+              a.fallVy += GRAVITY * dt;
+              a.fallX += a.fallVx * dt;
+              a.fallY += a.fallVy * dt;
+              a.fallRot += a.fallVel * dt;
+            }
+          }
+          state.fallTimer -= dt;
+          if (state.fallTimer <= 0) {
+            if (enemy && !enemy.alive) showWaveComplete();
+            else showGameOver();
+          }
+        }
+      }
+
+      function switchTurn() {
+        if (state.lastShooter === 'player') {
+          state.turn = 'enemy';
+          state.phase = 'enemy_wait';
+          state.enemyTimer = 0.85;
+          showTurnBanner('ENEMY TURN');
+        } else {
+          state.turn = 'player';
+          state.phase = 'player_aim';
+          showTurnBanner('YOUR TURN');
+        }
+        updateHud();
+      }
+
+      // === Rendering ===
+      function drawBackground() {
+        const waveIdx = Math.max(0, state.wave - 1);
+        const skyThemes = [
+          // Wave 1: Amber Dusk (Sun rising low-left)
+          {
+            stops: ['#1c1028', '#4c2340', '#b54d38', '#e67e22'],
+            celestial: 'sun',
+            arc: 0.22,
+            starAlpha: 0.2
+          },
+          // Wave 2: Golden Hour (Sun high center-left)
+          {
+            stops: ['#18193a', '#4f2c52', '#c85a32', '#f59e0b'],
+            celestial: 'sun',
+            arc: 0.42,
+            starAlpha: 0.12
+          },
+          // Wave 3: Crimson Sunset (Sun dipping right)
+          {
+            stops: ['#160c24', '#3b1534', '#9e2a2b', '#d9534f'],
+            celestial: 'sun',
+            arc: 0.72,
+            starAlpha: 0.42
+          },
+          // Wave 4: Twilight Crescent Moon
+          {
+            stops: ['#0d0d24', '#1f1b42', '#3d2c5e', '#6d4468'],
+            celestial: 'moon',
+            arc: 0.35,
+            starAlpha: 0.85
+          },
+          // Wave 5: Solar Eclipse
+          {
+            stops: ['#090714', '#1a1026', '#4a1c2f', '#8c3322'],
+            celestial: 'eclipse',
+            arc: 0.5,
+            starAlpha: 0.75
+          },
+          // Wave 6: Blood Moon
+          {
+            stops: ['#0b0612', '#260b1c', '#5e1424', '#8f2424'],
+            celestial: 'blood_moon',
+            arc: 0.65,
+            starAlpha: 0.9
+          }
+        ];
+
+        const theme = skyThemes[waveIdx % skyThemes.length];
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, theme.stops[0]);
+        sky.addColorStop(0.45, theme.stops[1]);
+        sky.addColorStop(0.78, theme.stops[2]);
+        sky.addColorStop(1, theme.stops[3]);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // Twinkling starfield (stronger on twilight/night waves)
+        for (const st of bgStars) {
+          const twinkle = 0.45 + 0.55 * Math.sin(state.time * st.speed + st.phase);
+          ctx.fillStyle = `rgba(255, 250, 235, ${theme.starAlpha * twinkle})`;
+          ctx.beginPath();
+          ctx.arc(st.xRatio * W, st.yRatio * H, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Orbital arc position across the sky based on current wave
+        const t = theme.arc;
+        const bodyX = W * (0.18 + t * 0.64);
+        const bodyY = H * (0.64 - Math.sin(t * Math.PI) * 0.36);
+
+        if (theme.celestial === 'sun') {
+          const glow = ctx.createRadialGradient(bodyX, bodyY, 20, bodyX, bodyY, H * 0.36);
+          glow.addColorStop(0, 'rgba(254, 240, 138, 0.92)');
+          glow.addColorStop(0.35, 'rgba(245, 158, 11, 0.45)');
+          glow.addColorStop(1, 'rgba(181, 77, 56, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(bodyX, bodyY, H * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#fde047';
+          ctx.globalAlpha = 0.9;
+          ctx.beginPath();
+          ctx.arc(bodyX, bodyY, 56, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        } else if (theme.celestial === 'moon') {
+          const glow = ctx.createRadialGradient(bodyX, bodyY, 16, bodyX, bodyY, H * 0.28);
+          glow.addColorStop(0, 'rgba(224, 242, 254, 0.55)');
+          glow.addColorStop(0.45, 'rgba(125, 211, 252, 0.16)');
+          glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(bodyX, bodyY, H * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Crescent moon
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.arc(bodyX, bodyY, 44, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = theme.stops[1];
+          ctx.beginPath();
+          ctx.arc(bodyX + 16, bodyY - 10, 38, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (theme.celestial === 'eclipse') {
+          const glow = ctx.createRadialGradient(bodyX, bodyY, 42, bodyX, bodyY, H * 0.32);
+          glow.addColorStop(0, 'rgba(253, 224, 71, 0.85)');
+          glow.addColorStop(0.32, 'rgba(245, 158, 11, 0.38)');
+          glow.addColorStop(1, 'rgba(181, 77, 56, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(bodyX, bodyY, H * 0.32, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(bodyX, bodyY, 50, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#090714';
+          ctx.beginPath();
+          ctx.arc(bodyX, bodyY, 46, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (theme.celestial === 'blood_moon') {
+          const glow = ctx.createRadialGradient(bodyX, bodyY, 20, bodyX, bodyY, H * 0.32);
+          glow.addColorStop(0, 'rgba(248, 113, 113, 0.65)');
+          glow.addColorStop(0.4, 'rgba(185, 28, 28, 0.25)');
+          glow.addColorStop(1, 'rgba(127, 29, 29, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(bodyX, bodyY, H * 0.32, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#dc2626';
+          ctx.globalAlpha = 0.9;
+          ctx.beginPath();
+          ctx.arc(bodyX, bodyY, 50, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Distant dusk ridge
+        ctx.fillStyle = 'rgba(38, 16, 40, 0.65)';
+        ctx.beginPath();
+        ctx.moveTo(0, H * 0.78);
+        ctx.quadraticCurveTo(W * 0.25, H * 0.66, W * 0.5, H * 0.75);
+        ctx.quadraticCurveTo(W * 0.78, H * 0.84, W, H * 0.7);
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Shooting stars
+        for (const s of shootingStars) {
+          const alpha = Math.max(0, Math.min(1, s.life / (s.maxLife * 0.6)));
+          const mag = Math.hypot(s.vx, s.vy) || 1;
+          const tx = s.x - (s.vx / mag) * s.len;
+          const ty = s.y - (s.vy / mag) * s.len;
+          const grad = ctx.createLinearGradient(s.x, s.y, tx, ty);
+          grad.addColorStop(0, `rgba(254, 249, 195, ${alpha})`);
+          grad.addColorStop(0.35, `rgba(253, 224, 71, ${alpha * 0.5})`);
+          grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Flying saucers
+        for (const u of ufos) {
+          const bob = Math.sin(u.bobPhase) * 4.5;
+          ctx.save();
+          ctx.translate(u.x, u.y + bob);
+          ctx.scale(u.scale, u.scale);
+
+          const beam = ctx.createRadialGradient(0, 6, 2, 0, 14, 26);
+          beam.addColorStop(0, 'rgba(125, 211, 252, 0.25)');
+          beam.addColorStop(1, 'rgba(125, 211, 252, 0)');
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.ellipse(0, 12, 22, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+          ctx.beginPath();
+          ctx.arc(0, -3, 11, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(-2, -4, 6.5, Math.PI * 1.15, Math.PI * 1.65);
+          ctx.stroke();
+
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          ctx.ellipse(0, 1, 24, 6.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#64748b';
+          ctx.beginPath();
+          ctx.ellipse(0, -0.5, 19, 3.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const pulse = Math.sin(state.time * 7 + u.bobPhase) > 0;
+          const colors = ['#fde047', '#38bdf8', '#f87171', '#38bdf8', '#fde047'];
+          for (let i = 0; i < 5; i++) {
+            const lx = -14 + i * 7;
+            ctx.fillStyle = colors[(i + (pulse ? 0 : 1)) % colors.length];
+            ctx.beginPath();
+            ctx.arc(lx, 1.5, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawPlatform(x, y) {
+        ctx.fillStyle = '#120814';
+        ctx.fillRect(x - PLATFORM_W / 2, y, PLATFORM_W, H - y + 10);
+        ctx.fillStyle = '#f59e0b';
+        ctx.globalAlpha = 0.45;
+        ctx.fillRect(x - PLATFORM_W / 2, y, PLATFORM_W, 3);
+        ctx.globalAlpha = 1;
+      }
+
+      function drawArcher(a) {
+        if (!a) return;
+        const cx = a.falling ? a.fallX : a.x;
+        const cy = a.falling ? a.fallY : a.platformY - 40;
+        const dir = a.side === 'player' ? 1 : -1;
+        const suitBase = '#e2e8f0';
+        const suitShadow = '#94a3b8';
+        const suitTrim = a.side === 'player' ? '#f59e0b' : '#ef4444';
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (a.falling) ctx.rotate(a.fallRot);
+
+        // Oxygen backpack
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(dir === 1 ? -19 : 5, -18, 14, 28, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = suitTrim;
+        ctx.fillRect(dir === 1 ? -17 : 7, -12, 10, 4);
+
+        // Legs
+        ctx.strokeStyle = suitBase;
+        ctx.lineWidth = 8.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-4, 12);
+        ctx.lineTo(-11, 37);
+        ctx.moveTo(4, 12);
+        ctx.lineTo(11, 37);
+        ctx.stroke();
+
+        // Boots
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.roundRect(-16, 34, 11, 7, 3);
+        ctx.roundRect(6, 34, 11, 7, 3);
+        ctx.fill();
+
+        // Torso
+        ctx.fillStyle = suitBase;
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-11, -18, 22, 31, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Chest control panel
+        ctx.fillStyle = suitTrim;
+        ctx.fillRect(-10, -18, 20, 4);
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(-5, -8, 10, 9, 2);
+        ctx.fill();
+        ctx.fillStyle = a.side === 'player' ? '#38bdf8' : '#fb7185';
+        ctx.fillRect(-3, -6, 3, 3);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(1, -6, 2, 3);
+
+        // Helmet
+        ctx.fillStyle = suitBase;
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -29, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Reflective visor
+        const visorX = dir === 1 ? 4 : -4;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(visorX, -29, 8.5, 6.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = a.side === 'player' ? '#7dd3fc' : '#fda4af';
+        ctx.globalAlpha = 0.7;
+        ctx.beginPath();
+        ctx.ellipse(visorX + dir * 2, -31.5, 3.5, 1.8, dir * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Helmet antenna
+        const sway = Math.sin(state.time * 6 + a.headbandPhase) * 2;
+        ctx.strokeStyle = suitShadow;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(dir === 1 ? -9 : 9, -37);
+        ctx.lineTo((dir === 1 ? -11 : 11) + sway, -47);
+        ctx.stroke();
+        ctx.fillStyle = suitTrim;
+        ctx.beginPath();
+        ctx.arc((dir === 1 ? -11 : 11) + sway, -47, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bow arm & bow
+        ctx.save();
+        ctx.translate(0, -10);
+        ctx.rotate(a.side === 'player' ? a.aimAngle : a.aimAngle - Math.PI);
+        ctx.scale(dir, 1);
+
+        ctx.strokeStyle = suitBase;
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(22, 0);
+        ctx.stroke();
+        ctx.fillStyle = suitTrim;
+        ctx.beginPath();
+        ctx.arc(22, 0, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        const pull = (a.drawRatio || 0) * 14;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(16, -22);
+        ctx.lineTo(16 - pull, 0);
+        ctx.lineTo(16, 22);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#0e0610';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(12, 0, 22, -Math.PI / 2.2, Math.PI / 2.2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Stuck arrows
+        if (a.stuckArrows && a.stuckArrows.length) {
+          for (const sa of a.stuckArrows) {
+            drawArrowShape(sa.ox, sa.oy, sa.angle);
+          }
+        }
+
+        ctx.restore();
+
+        // HP bar when alive
+        if (a.alive) {
+          const bw = 46;
+          const bx = a.x - bw / 2;
+          const by = a.platformY - 104;
+          ctx.fillStyle = 'rgba(0,0,0,0.55)';
+          ctx.fillRect(bx, by, bw, 6);
+          ctx.fillStyle = a.side === 'player' ? '#4ade80' : '#f87171';
+          ctx.fillRect(bx, by, bw * (a.hp / a.maxHp), 6);
+        }
+      }
+
+      function drawTrajectoryPreview() {
+        if (!drag.active || state.phase !== 'player_aim' || drag.ratio <= 0.08) return;
+        const ox = player.x + 14;
+        const oy = player.platformY - 52;
+        const windAccel = state.wind * WIND_SCALE;
+
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.8)';
+        for (let i = 1; i <= 10; i++) {
+          const t = i * 0.065;
+          const px = ox + drag.vx * t + 0.5 * windAccel * t * t;
+          const py = oy + drag.vy * t + 0.5 * GRAVITY * t * t;
+          ctx.beginPath();
+          ctx.arc(px, py, Math.max(2, 4.5 - i * 0.25), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawArrowShape(x, y, angle) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+
+        // Wooden shaft
+        ctx.strokeStyle = '#6b4226';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-22, 0);
+        ctx.lineTo(13, 0);
+        ctx.stroke();
+
+        // Highlight along shaft
+        ctx.strokeStyle = '#a67449';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(-21, -0.7);
+        ctx.lineTo(12, -0.7);
+        ctx.stroke();
+
+        // Feathered fletching
+        ctx.fillStyle = '#e5e7eb';
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(-22, -4.5);
+        ctx.lineTo(-25, -4);
+        ctx.lineTo(-19, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(-22, 4.5);
+        ctx.lineTo(-25, 4);
+        ctx.lineTo(-19, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Nock binding
+        ctx.strokeStyle = '#1f2937';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-14, -1.5);
+        ctx.lineTo(-14, 1.5);
+        ctx.stroke();
+
+        // Steel broadhead tip
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(19, 0);
+        ctx.lineTo(9, -4.2);
+        ctx.lineTo(11.5, 0);
+        ctx.lineTo(9, 4.2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function render() {
+        drawBackground();
+
+        if (player && enemy && state.phase !== 'start') {
+          drawPlatform(player.x, player.platformY);
+          drawPlatform(enemy.x, enemy.platformY);
+
+          for (const sa of stuckArrows) {
+            drawArrowShape(sa.x, sa.y, sa.angle);
+          }
+
+          drawTrajectoryPreview();
+          drawArcher(player);
+          drawArcher(enemy);
+
+          if (activeArrow) {
+            drawArrowShape(activeArrow.x, activeArrow.y, activeArrow.angle);
+          }
+        }
+
+        // Particles
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating text
+        ctx.font = 'bold 18px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        for (const t of floatingTexts) {
+          ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+          ctx.fillStyle = t.color;
+          ctx.fillText(t.text, t.x, t.y);
+        }
+        ctx.globalAlpha = 1;
+
+        // Headshot flash
+        if (state.flashAlpha > 0) {
+          ctx.fillStyle = `rgba(254, 240, 138, ${state.flashAlpha})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // === Init ===
+      window.addEventListener('resize', resize);
+      loadUsername();
+      resize();
+      updateHud();
+      fetchDailyLeaderboard();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
